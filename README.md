@@ -33,6 +33,7 @@ Use `/afly` to open settings. A fresh install starts in Classic mode with motion
 | `W` 或自动前进 / Autorun | 使用原有前进方式。 / Use your usual movement controls. |
 | 按住右键 / Hold RMB | 在面板外按下。偏离中心越远，转向越快。松开回中，鼠标回到原位。 / Start outside the panel. Move farther from center to turn faster. Release to center the stick and restore the cursor. |
 | 左键 / LMB | 自由观察。 / Look around freely. |
+| `Scroll Lock` | 隐藏或恢复界面。隐藏期间仍可按住右键操纵和反打滚转。 / Toggle the HUD. You can keep steering or start a new turn and roll while the UI is hidden. |
 | `Alt` · `Esc` | 临时释放鼠标 · 操纵中暂停摇杆，点顶栏恢复。 / Release the cursor temporarily · Pause an active stick, then resume from the header. |
 | `/afly classic` | 恢复原生操纵，保留已开启的侧倾。 / Switch to native controls and keep your motion settings. |
 | `/afly off` | 切回经典并关闭姿态调整。 / Restore classic controls and disable motion overrides. |

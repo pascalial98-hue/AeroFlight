@@ -116,6 +116,34 @@ unsafe
     Check(!StickInput.CanStart(0, 0, false) && !StickInput.CanStart(MouseButtonFlags.LBUTTON, 0, false) &&
         !StickInput.CanStart(both,0,false) && !StickInput.CanStart(right,both,false),
         "Leave cursor, left orbit and ongoing slider drags alone");
+    // ImGui may stop drawing with any of these flags set. A hidden HUD must
+    // neither block a new press nor interrupt a right drag already in progress.
+    for (int flags = 0; flags < 8; flags++)
+    {
+        bool text = (flags & 1) != 0, hover = (flags & 2) != 0, open = (flags & 4) != 0;
+        var hidden = FlightUi.ForInput(true, text, hover, open);
+        Check(hidden.AllowsStick && StickInput.CanStart(right, right, hidden.MouseOnUi),
+            "Scroll Lock allows a fresh RMB press despite stale UI capture");
+        Check(!StickInput.CanStart(0, right, hidden.MouseOnUi) &&
+              !StickInput.CanStart(both, both, hidden.MouseOnUi), "Hiding UI cannot synthesize a drag");
+        Check(hidden.AllowsRoll(true) && hidden.AllowsRoll(false), "Both modes can roll with UI hidden");
+        var shown = FlightUi.ForInput(false, text, hover, open);
+        Check(shown.AllowsStick == !text && StickInput.CanStart(right, right, shown.MouseOnUi) == !hover,
+            "Visible UI still protects typing and panel clicks");
+        Check(shown.AllowsRoll(false) == (!text && !open) && shown.AllowsRoll(true) == !text,
+            "Visible settings retain classic and virtual stick roll behavior");
+    }
+    FlightStick heldStick = default, uninterrupted = default;
+    foreach (bool hidden in new[] { false, true, true, false })
+    {
+        var ui = FlightUi.ForInput(hidden, hidden, true, true);
+        if (!ui.AllowsStick) heldStick.Center();
+        var delta = new Vector2(32, -8);
+        var actual = heldStick.Advance(delta, 200, 1f/60, t);
+        var expected = uninterrupted.Advance(delta, 200, 1f/60, t);
+        Check(actual == expected && heldStick.Offset == uninterrupted.Offset &&
+            heldStick.Demand == uninterrupted.Demand, "Scroll Lock preserves held input and response smoothing");
+    }
     var raw = new CursorInputData { MouseButtonHeldFlags = both, MouseButtonPressedFlags = both,
         MouseButtonReleasedFlags = both, MouseButtonHeldThrottledFlags = both,
         IsGameWindowFocused = true, MouseWheel = 3 };

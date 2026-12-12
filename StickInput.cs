@@ -131,7 +131,7 @@ internal sealed unsafe class StickInput : IDisposable
         var first = !Active;
         if (first)
         {
-            if (!CanStart(physical.MouseButtonPressedFlags, held, plugin.MouseOnUi)) return false;
+            if (!CanStart(physical.MouseButtonPressedFlags, held, plugin.Ui.MouseOnUi)) return false;
             savedX = Math.Clamp(physical.PositionX, 0, width - 1);
             savedY = Math.Clamp(physical.PositionY, 0, height - 1);
             wasVisible = stage->AtkCursor.IsVisible;

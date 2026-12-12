@@ -6,17 +6,29 @@ using static AeroFlight.SettingsTheme;
 
 namespace AeroFlight;
 
+// Scroll Lock hides the panel without closing it. Only a visible UI can
+// capture the mouse or block steering. The game's own input checks still apply.
+internal readonly record struct FlightUi(bool Editing, bool MouseOnUi, bool PanelOpen)
+{
+    internal static FlightUi ForInput(bool hidden, bool editing, bool mouseOnUi, bool opened) =>
+        hidden ? default : new(editing, mouseOnUi, opened);
+
+    internal bool AllowsStick => !Editing;
+    internal bool AllowsRoll(bool virtualStick) => !Editing && (virtualStick || !PanelOpen);
+}
+
 public sealed unsafe partial class Plugin
 {
     private readonly FlightPanel panel = new();
     private ISharedImmediateTexture? mark;
     private void Draw()
     {
+        if (gui.GameUiHidden) return;
         var io = ImGui.GetIO();
         editing = io.WantTextInput;
         // Only gate the start of a drag. During flight the centered pointer
         // may pass over this window even though the drag began in the world.
-        MouseOnUi = io.WantCaptureMouse || ImGui.IsAnyItemActive() || ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
+        mouseOnUi = io.WantCaptureMouse || ImGui.IsAnyItemActive() || ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
         if (opened)
         {
             var label = fault ?? (input?.Suspended == true ? "已暂停" :
@@ -27,9 +39,9 @@ public sealed unsafe partial class Plugin
                 rollStatus, mark?.GetWrapOrDefault()?.Handle ?? default, true);
             if (result.Changed) Save();
             if (result.Resume) input?.Resume();
-            if (opened && panel.AdjustingRadius && !gui.GameUiHidden) FlightPanel.RadiusGuide(Config);
+            if (opened && panel.AdjustingRadius) FlightPanel.RadiusGuide(Config);
         }
-        if (gui.GameUiHidden || failed || lastMount == 0) return;
+        if (failed || lastMount == 0) return;
         if (input?.Active == true && !input.Looking)
             FlightPanel.Instruments(Config, input.Offset);
     }

@@ -10,7 +10,6 @@ internal sealed partial class FlightPanel
     internal Section Page { get; set; }
     private Settings cfg = null!;
     private static readonly Settings Defaults = new();
-    private static readonly string Version = typeof(Plugin).Assembly.GetName().Version!.ToString(3);
     private bool changed, resume;
     internal bool AdjustingRadius { get; private set; }
     private string T(string zh, string en) => cfg.English ? en : zh;
@@ -117,7 +116,8 @@ internal sealed partial class FlightPanel
         float x = h + Sm;
         draw.AddText(p + new Vector2(x, (h - Em) / 2), Title, "AeroFlight");
         x += ImGui.CalcTextSize("AeroFlight").X + Sm;
-        if (width - x > 4 * Em) draw.AddText(p + new Vector2(x, (h - Em) / 2), Muted, Version);
+        if (width - x > ImGui.CalcTextSize(Plugin.DisplayVersion).X)
+            draw.AddText(p + new Vector2(x, (h - Em) / 2), Muted, Plugin.DisplayVersion);
         ImGui.SameLine();
         var b = ImGui.GetCursorScreenPos();
         ImGui.InvisibleButton("##status", new(badge, h));

@@ -28,11 +28,12 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private bool rollUnavailable;
     private string? rollStatus;
     private StickInput? input;
-    private bool opened, editing, disposed, failed;
-    internal bool MouseOnUi { get; private set; }
+    private bool opened, editing, mouseOnUi, disposed, failed;
+    internal FlightUi Ui => FlightUi.ForInput(gui.GameUiHidden, editing, mouseOnUi, opened);
     private string? fault;
     private nint lastMount;
     private const string CommandName = "/afly";
+    internal static readonly string DisplayVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "dev";
     internal Settings Config { get; private set; }
 
     public Plugin(IDalamudPluginInterface pi, IFramework framework, ICommandManager commands,
@@ -60,7 +61,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenConfigUi += Open;
         pi.UiBuilder.OpenMainUi += Open;
         framework.Update += Tick;
-        log.Information("AeroFlight 1.0.0.0 ready. Use /afly to configure.");
+        log.Information("AeroFlight {Version} ready. Use /afly to configure.", DisplayVersion);
     }
 
     private void Open()
@@ -119,12 +120,15 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             blocked || camera->ZoomMode != CameraZoomMode.ThirdPerson);
     }
 
-    internal bool WantsStick() => Config.VirtualStick && !editing && !gui.GameUiHidden && State().CanSteer;
+    internal bool WantsStick() => Config.VirtualStick && Ui.AllowsStick && State().CanSteer;
 
     private void Tick(IFramework _)
     {
         try
         {
+            // Draw may stop entirely during Scroll Lock. Discard stale ImGui focus
+            // so it cannot block the first input frame when the HUD comes back.
+            if (gui.GameUiHidden) editing = mouseOnUi = false;
             if (disposed || failed || !Config.VirtualStick)
             {
                 input?.Dispose();

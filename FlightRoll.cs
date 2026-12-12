@@ -29,8 +29,8 @@ public sealed unsafe partial class Plugin
             return;
         }
         float? stickX = Config.VirtualStick && input is { Active: true, Looking: false } ? input.Offset.X : null;
-        var auto = Config.AutoRoll && !editing &&
-            (Config.VirtualStick ? stickX.HasValue : !opened && StickInput.Foreground());
+        var auto = Config.AutoRoll && Ui.AllowsRoll(Config.VirtualStick) &&
+            (Config.VirtualStick ? stickX.HasValue : StickInput.Foreground());
         var wasRolling = roll.Active;
         var deadZone = Config.Tuning.DeadZone;
         var native = sample.Angle;

@@ -1,0 +1,43 @@
+[
+  {
+    "Author": "pascalial98-hue",
+    "Name": "AeroFlight · 高级飞控",
+    "InternalName": "AeroFlight",
+    "AssemblyVersion": "1.0.0.0",
+    "ApplicableVersion": "any",
+    "DalamudApiLevel": 15,
+    "RepoUrl": "https://github.com/pascalial98-hue/AeroFlight",
+    "Punchline": "用虚拟摇杆驾驶飞行坐骑，大倾角反打时越顶滚转。 / Steer with a virtual stick and roll through sharp reversals.",
+    "Description": "输入 /afly 选择经典或虚拟摇杆。可调侧倾、回正与反打滚转，姿态仅本机可见。\nOpen /afly for classic or virtual stick controls. Tune local banking, recovery and rolls.",
+    "Tags": [
+      "flight",
+      "mount",
+      "joystick",
+      "飞行",
+      "坐骑",
+      "摇杆",
+      "滚转"
+    ],
+    "Changelog": "1.0.0.0 · 独立首发。经典与虚拟摇杆、叠羽引导线、坐骑侧倾和反打滚转。\nFirst release with classic and virtual stick controls, a feathered guide, banking and input-driven rolls.",
+    "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/icon.png",
+    "ImageUrls": [
+      "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/stick.png",
+      "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/bank.png",
+      "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/roll.png",
+      "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/controls.png"
+    ],
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "AcceptsFeedback": false,
+    "TestingAssemblyVersion": "1.0.0.0",
+    "TestingDalamudApiLevel": 15,
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/AeroFlight.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/AeroFlight.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/AeroFlight.zip",
+    "IsHide": false,
+    "IsTestingExclusive": false,
+    "LastUpdate": 1797070306
+  }
+]

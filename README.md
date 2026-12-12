@@ -1,0 +1,83 @@
+<p align="center"><img src="assets/icon.png" width="112" alt="AeroFlight"></p>
+
+# AeroFlight · 高级飞控
+
+在飞行坐骑上，用鼠标控制转弯的快慢。想在急转时从另一侧翻过去？先压住一个大弯，再快速反打，滚转快慢仍然由你控制。
+
+Steer a flying mount with a virtual mouse stick, or keep the game's controls. Hold a steep turn and reverse sharply to roll over the top. You can slow down or reverse the roll at any point.
+
+<p align="center"><img src="assets/guide.gif" width="460" alt="叠羽引导线 · Virtual stick guide"></p>
+
+**国服 Dalamud API 15 · 独立运行**　可搭配 POV+ Enhanced 或 Parallax。无需相机插件。<br>
+**FFXIV CN · Dalamud API 15**　Works on its own or with either POV+ Enhanced or Parallax.
+
+## 安装 / Installation
+
+1. 在卫月设置 → 实验性 → 自定义插件仓库中添加下方地址，点击「+」后保存。<br>
+   Open Dalamud Settings → Experimental → Custom Plugin Repositories. Add the URL below with **+**, then save.
+2. 打开插件安装器，搜索 **AeroFlight** 并安装。后续可以直接在卫月更新。<br>
+   Search for **AeroFlight** in the plugin installer. Future updates use the same feed.
+
+```text
+https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/repo.json
+```
+
+输入 `/afly` 打开设置。首次安装默认为经典操纵，坐骑姿态调整关闭。原本使用开发版的玩家，请先停用开发版再安装，避免重复加载。<br>
+Use `/afly` to open settings. A fresh install starts in Classic mode with motion overrides off. If you have a development copy, disable it before installing from the feed.
+
+## 起飞 / First flight
+
+| 操作 / Input | 用途 / Effect |
+| --- | --- |
+| `/afly stick` | 启用或恢复虚拟摇杆。 / Enable or resume the virtual stick. |
+| `W` 或自动前进 / Autorun | 使用原有前进方式。 / Use your usual movement controls. |
+| 按住右键 / Hold RMB | 在面板外按下。偏离中心越远，转向越快。松开回中，鼠标回到原位。 / Start outside the panel. Move farther from center to turn faster. Release to center the stick and restore the cursor. |
+| 左键 / LMB | 自由观察。 / Look around freely. |
+| `Alt` · `Esc` | 临时释放鼠标 · 操纵中暂停摇杆，点顶栏恢复。 / Release the cursor temporarily · Pause an active stick, then resume from the header. |
+| `/afly classic` | 恢复原生操纵，保留已开启的侧倾。 / Switch to native controls and keep your motion settings. |
+| `/afly off` | 切回经典并关闭姿态调整。 / Restore classic controls and disable motion overrides. |
+
+自己驾驶飞行坐骑，在第三人称或越肩下使用。叠羽箭头指示推杆方向和幅度，只有调整「控制半径」时才会显示外环。可以在预览区用左键试拖，曲线表示偏移量和转向输出的关系。搭配电影镜头已有准星时，可以关闭「显示中心点」。
+
+Pilot your own mount in third-person or shoulder view. The feathered arrows show stick direction and travel. The outer ring appears only while adjusting **Radius**. Drag in the preview to try the response curve. Turn off **Center dot** if your camera already has a reticle.
+
+<p align="center"><img src="assets/stick.png" width="48%" alt="虚拟摇杆"><img src="assets/stick-en.png" width="48%" alt="Virtual stick"></p>
+
+## 侧倾与滚转 / Banking and rolls
+
+**先开启游戏里的坐骑倾斜**，再打开「侧倾与滚转」和「大倾角反打滚转」。两种操纵方式都支持。经典模式下先关闭设置窗口。<br>
+**Enable mount tilting in the game**, then turn on **Banking and roll** and **Roll on reversal**. Both modes work. Close the settings window before trying a roll in Classic mode.
+
+- **试一个左转接右转。** 侧倾上限调到 90°，持续左转到倾角超过 60°，迅速推向右侧。坐骑会沿左倾方向越顶，最后收在右倾。缓慢换向仍会正常转弯。<br>
+  **Try a left-to-right reversal.** Set the limit to 90°, hold a left bank past 60°, then steer sharply right. Your mount continues over the top to the left and settles into a right bank. A slow reversal gives a regular turn.
+- **调节手感。** 回正时间默认 0.68 秒，设为 0 沿用游戏回正。滚速随输入变化，反推可制动，收杆后向较近的水平姿态回正。降低惯性会让动作更跟手。<br>
+  **Tune the feel.** Return time defaults to 0.68 s. Set it to 0 for native recovery. Stick deflection controls roll rate. Steer back to brake or center to settle upright. Lower inertia gives a quicker response.
+- **无法触发时。** 检查「坐骑侧倾」里的本次峰值。触发门槛是上限的 80%，最低 40°、最高 60°。上限低于 40° 时无法触发。<br>
+  **If rolls do not trigger**, check the peak in **Banking**. The threshold is 80% of the limit, clamped to 40–60°. Limits below 40° prevent rolls.
+
+<p align="center"><img src="assets/bank.png" width="48%" alt="坐骑侧倾 · Banking"><img src="assets/roll.png" width="48%" alt="滚转 · Roll"></p>
+
+## 兼容性 / Compatibility
+
+- 侧倾和滚转仅调整本机坐骑动画，其他玩家看到的姿态可能不同。前进、升降、速度、碰撞和飞行边界由游戏处理。<br>
+  Banking and rolls affect the local mount animation. Other players may see a different pose. The game handles movement, altitude, speed, collision and flight limits.
+- 本版侧倾与滚转适配国服 `2026.11.25.0000.0000`。客户端版本或坐骑动作不匹配时保留原生姿态。其他模组改动同一组侧倾参数时，插件可能暂停调整。<br>
+  Banking and rolls target CN client `2026.11.25.0000.0000`. Unrecognized clients and unsupported mounts keep native motion. Conflicting changes from other mods may suspend adjustments.
+- 安装前请检查卫月版本。落地、第一人称、乘客、切区、失焦或输入文字时会释放摇杆，恢复后重新按下右键。<br>
+  Check your Dalamud version before installing. The stick releases on landing, first-person view, riding as a passenger, zoning, losing focus or typing. Press right mouse again to resume.
+
+## 构建 / Building
+
+Windows x64 · .NET SDK 10 · 国服 Dalamud 15.0.4.2。依赖目录可用 `-p:DalamudLibPath=...` 指定。<br>
+Use Windows x64, .NET SDK 10 and CN Dalamud 15.0.4.2. Override the reference directory with `-p:DalamudLibPath=...` if needed.
+
+```powershell
+dotnet build AeroFlight.csproj -c Release
+dotnet run --project checks/AeroFlight.Checks.csproj -c Release
+pwsh -File ./package.ps1
+```
+
+图示为离线界面预览。离线检查涵盖输入、回中、侧倾、滚转与恢复，实际手感需在游戏中确认。<br>
+Images are offline UI previews. The offline checks cover steering, centering, banking, rolling and recovery. Verify the feel in game.
+
+[AGPL-3.0-or-later](LICENSE.md) · [致谢 / Credits](NOTICE.md) · [版本下载 / Releases](https://github.com/pascalial98-hue/AeroFlight/releases)

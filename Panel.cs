@@ -35,14 +35,14 @@ public sealed unsafe partial class Plugin
                 lastMount == 0 ? "等待起飞" : !State().CanSteer ? "原生操作" :
                 !Config.VirtualStick ? "经典飞行" : input?.Active == true ?
                     (input.Looking ? "自由观察" : "摇杆操纵中") : "摇杆就绪");
-            var result = panel.SettingsWindow(Config, ref opened, label, bank.Status, input?.Suspended == true,
-                rollStatus, mark?.GetWrapOrDefault()?.Handle ?? default, true);
+            var result = panel.SettingsWindow(profiles, catalog ?? MountCatalog.Empty, ref opened, label,
+                bank.Status, input?.Suspended == true, rollStatus, mark?.GetWrapOrDefault()?.Handle ?? default, true);
             if (result.Changed) Save();
             if (result.Resume) input?.Resume();
-            if (opened && panel.AdjustingRadius) FlightPanel.RadiusGuide(Config);
+            if (opened && panel.AdjustingRadius) FlightPanel.RadiusGuide(profiles.Editor);
         }
         if (failed || lastMount == 0) return;
-        if (input?.Active == true && !input.Looking)
+        if (!Turning && input?.Active == true && !input.Looking)
             FlightPanel.Instruments(Config, input.Offset);
     }
 }
@@ -53,7 +53,7 @@ internal sealed partial class FlightPanel
     private static uint Opacity(uint rgb, float strength) => (rgb & 0xffffff) |
         ((uint)Math.Clamp(strength * 255, 0, 255) << 24);
 
-    internal static void RadiusGuide(Settings cfg)
+    internal static void RadiusGuide(FlightSettings cfg)
     {
         var view = ImGui.GetMainViewport();
         var draw = ImGui.GetForegroundDrawList(view);
@@ -78,7 +78,7 @@ internal sealed partial class FlightPanel
         }
     }
 
-    internal static void Instruments(Settings cfg, Vector2 pos)
+    internal static void Instruments(FlightSettings cfg, Vector2 pos)
     {
         var view = ImGui.GetMainViewport();
         var center = view.Pos + view.Size * 0.5f;

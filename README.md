@@ -36,13 +36,23 @@ Use `/afly` to open settings. A fresh install starts in Classic mode with motion
 | `Scroll Lock` | 隐藏或恢复界面。隐藏期间仍可按住右键操纵和反打滚转。 / Toggle the HUD. You can keep steering or start a new turn and roll while the UI is hidden. |
 | `Alt` · `Esc` | 临时释放鼠标 · 操纵中暂停摇杆，点顶栏恢复。 / Release the cursor temporarily · Pause an active stick, then resume from the header. |
 | `/afly classic` | 恢复原生操纵，保留已开启的侧倾。 / Switch to native controls and keep your motion settings. |
-| `/afly off` | 切回经典并关闭姿态调整。 / Restore classic controls and disable motion overrides. |
+| `/afly off` | 当前预设切回经典，关闭姿态调整和实验性掉头。 / Switch the active preset to Classic and disable motion overrides and experimental turns. |
 
 自己驾驶飞行坐骑，在第三人称或越肩下使用。叠羽箭头指示推杆方向和幅度，只有调整「控制半径」时才会显示外环。可以在预览区用左键试拖，曲线表示偏移量和转向输出的关系。搭配电影镜头已有准星时，可以关闭「显示中心点」。
 
 Pilot your own mount in third-person or shoulder view. The feathered arrows show stick direction and travel. The outer ring appears only while adjusting **Radius**. Drag in the preview to try the response curve. Turn off **Center dot** if your camera already has a reticle.
 
 <p align="center"><img src="assets/stick.png" width="48%" alt="虚拟摇杆"><img src="assets/stick-en.png" width="48%" alt="Virtual stick"></p>
+
+## 坐骑预设 / Mount presets
+
+打开 `/afly → 坐骑预设`，为当前坐骑新建预设，或按游戏内名称或编号选择其他坐骑。新预设复制默认参数，修改自动保存。可以提前调好另一只坐骑，不影响正在使用的预设。<br>
+Open **/afly → Presets** to create a preset for your current mount or search by in-game name or ID. New presets copy Default and save automatically. You can tune another mount without changing the one you are flying.
+
+骑乘时自动切换。下坐骑、删除当前预设或骑上没有专属预设的坐骑时，使用默认预设。升级会保留原有飞控参数作为默认值。<br>
+Mounting selects the matching preset. Dismounting, deleting the active preset or riding an unconfigured mount selects Default. Your existing flight settings become the default on upgrade.
+
+<p align="center"><img src="assets/presets.png" width="64%" alt="坐骑预设 · Mount presets"></p>
 
 ## 侧倾与滚转 / Banking and rolls
 
@@ -53,10 +63,20 @@ Pilot your own mount in third-person or shoulder view. The feathered arrows show
   **Try a left-to-right reversal.** Set the limit to 90°, hold a left bank past 60°, then steer sharply right. Your mount continues over the top to the left and settles into a right bank. A slow reversal gives a regular turn.
 - **调节手感。** 回正时间默认 0.68 秒，设为 0 沿用游戏回正。滚速随输入变化，反推可制动，收杆后向较近的水平姿态回正。降低惯性会让动作更跟手。<br>
   **Tune the feel.** Return time defaults to 0.68 s. Set it to 0 for native recovery. Stick deflection controls roll rate. Steer back to brake or center to settle upright. Lower inertia gives a quicker response.
+- **滚转缓动** 默认 70%。持续推杆时缓慢起势，中段加速，末段放缓。调至 0% 恢复旧版节奏。悬停在机翼图上可预览当前设置。<br>
+  **Roll easing** defaults to 70%. Hold the stick to build speed, roll faster through the middle and slow down at the end. Set it to 0% for the previous feel. Hover over the wings to preview your settings.
 - **无法触发时。** 检查「坐骑侧倾」里的本次峰值。触发门槛是上限的 80%，最低 40°、最高 60°。上限低于 40° 时无法触发。<br>
   **If rolls do not trigger**, check the peak in **Banking**. The threshold is 80% of the limit, clamped to 40–60°. Limits below 40° prevent rolls.
 
 <p align="center"><img src="assets/bank.png" width="48%" alt="坐骑侧倾 · Banking"><img src="assets/roll.png" width="48%" alt="滚转 · Roll"></p>
+
+## A+D 原地掉头（实验） / A+D turn (experimental)
+
+**默认关闭。** 在 `/afly → 操纵方式` 中为所选预设开启。飞行时快速同时按下 A 和 D，坐骑会短暂停下并掉头。保持前进或自动前进即可沿新方向继续飞，按 Esc 可中断。<br>
+**Off by default.** Enable it for the selected preset in **/afly → Controls**. Press A and D together in flight to pause briefly and turn around. Keep holding forward or leave autorun on to resume in the new direction. Press Esc to cancel.
+
+空翻与运镜可以分别关闭。前冲和翻越是本机动画，其他玩家仍能看到实际的停顿和转向。不同坐骑的姿态可能有差异，建议先在空旷处试用。<br>
+The flip and camera movement have separate toggles. The forward surge and flip are local visuals. Other players can see the actual pause and change of heading. Poses vary by mount, so try it in open air first.
 
 ## 兼容性 / Compatibility
 

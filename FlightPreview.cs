@@ -4,8 +4,45 @@ using static AeroFlight.SettingsTheme;
 
 namespace AeroFlight;
 
+// Supply alternating full-stick inputs to the regular controller. Never sample
+// or mutate the pilot's live state while previewing another mount.
+internal struct RollPreview
+{
+    private RollMotion motion;
+    private int lever;
+    private float bank, hold;
+    internal readonly float Rate => MathF.Abs(motion.AngularRate);
+
+    internal float Advance(FlightSettings cfg, float dt)
+    {
+        float limit = cfg.BankDegrees * (MathF.PI / 180);
+        if (lever == 0 || bank != limit)
+        {
+            this = default;
+            bank = limit;
+            lever = 1;
+            var start = new BankSample(1, bank, bank, bank);
+            for (int i=0; i<8; i++)
+                motion.Advance(start, 1f/60, true, cfg.RollSeconds, lever, cfg.RollInertia);
+            lever = -1;
+        }
+        dt = Math.Clamp(dt, .001f, .05f);
+        var sample = new BankSample(1, lever * bank, lever * bank, bank);
+        var pose = motion.Advance(sample, dt, true, cfg.RollSeconds, lever, cfg.RollInertia,
+            cfg.Tuning.DeadZone, cfg.RollEasePercent);
+        if (!motion.Active && !pose.Preview)
+        {
+            hold += dt;
+            if (hold >= .32f) { lever = -lever; hold = 0; }
+        }
+        return pose.Compose(sample.Angle);
+    }
+}
+
 internal sealed partial class FlightPanel
 {
+    private RollPreview rollDemo;
+    private int lastDemoFrame;
     private void Preview()
     {
         float e = Em;
@@ -66,8 +103,17 @@ internal sealed partial class FlightPanel
         float r = 3.65f * e;
         var center = p + new Vector2(5f, 4.5f) * e;
         float t = (float)(ImGui.GetTime() % 3600);
-        float angle = rolling ? demo ? t * MathF.Tau / cfg.RollSeconds : -.58f
-            : cfg.BankDegrees * MathF.PI / 180 * (demo ? MathF.Sin(t * 2) : 1);
+        float bank = cfg.BankDegrees * (MathF.PI / 180);
+        float angle = bank;
+        bool playing = rolling && demo && cfg.BankDegrees >= 40;
+        if (playing)
+        {
+            int frame = ImGui.GetFrameCount();
+            if (frame != lastDemoFrame + 1) rollDemo = default;
+            lastDemoFrame = frame;
+            angle = rollDemo.Advance(cfg, ImGui.GetIO().DeltaTime);
+        }
+        else if (!rolling && demo) angle *= MathF.Sin(t * 2);
         d.AddCircle(center, r, Edge, 72, 1.4f);
         for (int i = 0; i < 36; i++)
         {
@@ -78,8 +124,9 @@ internal sealed partial class FlightPanel
         d.AddLine(center - new Vector2(r + .6f * e, 0), center + new Vector2(r + .6f * e, 0), Track, 1.4f);
         for (int j = -1; j <= 1; j += 2)
             d.AddLine(center + new Vector2(-.9f * e, j * e), center + new Vector2(.9f * e, j * e), Edge);
-        float span = rolling ? MathF.PI * 1.64f : cfg.BankDegrees * MathF.PI / 180;
-        d.PathArcTo(center, r + .08f * e, -MathF.PI / 2 - (rolling ? .22f : span), -MathF.PI / 2 + span, 80);
+        float start = rolling ? bank : -bank;
+        float end = rolling ? MathF.Tau - bank : bank;
+        d.PathArcTo(center, r + .08f * e, start - MathF.PI / 2, end - MathF.PI / 2, 80);
         d.PathStroke(Gold, ImDrawFlags.None, 2.4f);
         var axis = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
         var up = new Vector2(axis.Y, -axis.X);
@@ -92,9 +139,13 @@ internal sealed partial class FlightPanel
         d.AddTriangleFilled(Point(0, .82f), Point(-.3f, -.36f), Point(.3f, -.36f), Title);
         d.AddCircleFilled(center, .16f * e, Gold, 16);
         var x = p + new Vector2(10.5f, 1.7f) * e;
-        d.AddText(x, Muted, rolling ? T("满杆滚速", "Roll rate") : T("侧倾上限", "Bank limit"));
+        d.AddText(x, Muted, playing ? T("当前滚速", "Current rate") :
+            rolling ? T("满杆滚速", "Max roll rate") : T("侧倾上限", "Bank limit"));
+        float rate = playing ? rollDemo.Rate * (180 / MathF.PI) : 360 / cfg.RollSeconds;
         d.AddText(ImGui.GetFont(), 1.45f * e, x + new Vector2(0, 1.65f * e), Gold,
-            rolling ? $"{360 / cfg.RollSeconds:0}°/s" : $"{cfg.BankDegrees:0}°");
-        d.AddText(x + new Vector2(0, 4.05f * e), Paper, T("悬停预览", "Hover to try"));
+            rolling ? $"{rate:0}°/s" : $"{cfg.BankDegrees:0}°");
+        d.AddText(x + new Vector2(0, 4.05f * e), Paper, playing
+            ? T($"缓动 {cfg.RollEasePercent:0}%", $"Easing {cfg.RollEasePercent:0}%")
+            : rolling && cfg.BankDegrees < 40 ? T("至少需要 40°", "Needs 40°") : T("悬停预览", "Hover to try"));
     }
 }

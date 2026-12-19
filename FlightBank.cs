@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using RenderSkeleton = FFXIVClientStructs.FFXIV.Client.Graphics.Render.Skeleton;
 
 namespace AeroFlight;
 
@@ -10,12 +11,14 @@ namespace AeroFlight;
 [StructLayout(LayoutKind.Explicit)]
 internal unsafe struct MountModel
 {
+    [FieldOffset(0xA0)] internal RenderSkeleton* Skeleton;
     [FieldOffset(0x170)] internal MountMotion* Motion;
 }
 
 [StructLayout(LayoutKind.Explicit)]
 internal unsafe struct MountMotion
 {
+    [FieldOffset(0x10)] internal RenderSkeleton* Skeleton;
     [FieldOffset(0x448)] internal BankController* Bank;
 }
 
@@ -31,6 +34,8 @@ internal struct BankController
     [FieldOffset(0x158)] internal int TiltMode;
     [FieldOffset(0x164)] internal float BeforeLimit;
     [FieldOffset(0x1AC)] internal float OutputRadians;
+    [FieldOffset(0x2F8)] internal short AirPivot;
+    [FieldOffset(0x2FA)] internal ushort AirPivotOptions;
 
     internal static unsafe nint ClientTable()
     {
@@ -56,7 +61,7 @@ internal readonly record struct Tilt(float Radians, float Response)
     internal float Degrees => MathF.Abs(Radians) * (180f / MathF.PI);
     internal bool Valid => Degrees is >= 2.99f and <= 90.01f && Response is > 0 and <= 10;
     // Some mounts reverse the tilt axis. Preserve its sign and base response.
-    internal Tilt Adjust(Settings cfg) => new(
+    internal Tilt Adjust(FlightSettings cfg) => new(
         MathF.CopySign(cfg.BankDegrees * (MathF.PI / 180f), Radians), Response * cfg.BankResponse);
 }
 
@@ -163,6 +168,23 @@ internal sealed unsafe class FlightBank(nint expectedTable)
         return ctrl;
     }
 
+    // A flight pivot can exist even when the player kept native bank tuning.
+    // Compare both skeletons on the framework thread. The animation callback
+    // will only dereference the pose it receives directly from the game.
+    internal TurnRig TurnTarget(Character* player)
+    {
+        var ctrl = Resolve(player, out var id);
+        if (ctrl == null || player->Mount.MountObject->Effects.MountTiltSetupState1 != 3 ||
+            ctrl->TiltMode != 0 || ctrl->AirPivot <= 0 || ctrl->AirPivotOptions != 0) return default;
+        var skeleton = ((MountModel*)id.Draw)->Skeleton;
+        if (!Aligned(skeleton) || skeleton != ((MountMotion*)id.Motion)->Skeleton ||
+            skeleton->PartialSkeletonCount is 0 or > 32 || !Aligned(skeleton->PartialSkeletons)) return default;
+        var pose = skeleton->PartialSkeletons[0].GetHavokPose(0);
+        if (!Aligned(pose) || ctrl->AirPivot >= pose->ModelPose.Length) return default;
+        var scale = player->Mount.MountObject->DrawObject->Scale;
+        return new(id.Controller, (nint)pose, ctrl->AirPivot, new(scale.X, scale.Y, scale.Z));
+    }
+
     private void Clear(string? reason = null)
     {
         owner = default;
@@ -192,10 +214,10 @@ internal sealed unsafe class FlightBank(nint expectedTable)
             $"{written.Degrees:0.##}°/{written.Response:0.##} peak={Peak:0.0}°";
     }
 
-    internal void Update(Character* player, bool enabled, Settings cfg) =>
+    internal void Update(Character* player, bool enabled, FlightSettings cfg) =>
         Update(player, enabled, cfg, Environment.TickCount64);
 
-    internal void Update(Character* player, bool enabled, Settings cfg, long now,
+    internal void Update(Character* player, bool enabled, FlightSettings cfg, long now,
         float horizontal = 0, float dt = 0)
     {
         Sample = default;

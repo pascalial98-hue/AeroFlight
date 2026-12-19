@@ -18,7 +18,7 @@ internal sealed unsafe class StickInput : IDisposable
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint pid);
-    private static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
+    internal static bool Down(int key) => (GetAsyncKeyState(key) & 0x8000) != 0;
     internal static bool Foreground()
     {
         GetWindowThreadProcessId(GetForegroundWindow(), out uint pid);
@@ -64,6 +64,13 @@ internal sealed unsafe class StickInput : IDisposable
     }
 
     internal void Resume() => Suspended = false;
+    internal void CenterForTurn()
+    {
+        RestoreDrag();
+        steering = observing = false;
+        stick.Center();
+        dx = dy = 0;
+    }
     internal void Watchdog()
     {
         if (Active && (!Available() || Environment.TickCount64 - lastSample > 200)) Release();
@@ -146,7 +153,12 @@ internal sealed unsafe class StickInput : IDisposable
             var settings = plugin.Config.Tuning;
             var delta = first ? Vector2.Zero : new Vector2(physical.DeltaX, physical.DeltaY);
             observing = (held & MouseButtonFlags.LBUTTON) != 0;
-            if (observing)
+            if (plugin.HoldingHeading && !observing)
+            {
+                stick.Center();
+                dx = dy = 0;
+            }
+            else if (observing)
             {
                 stick.Observe();
                 dx = physical.DeltaX;

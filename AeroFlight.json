@@ -2,12 +2,12 @@
   "Author": "pascalial98-hue",
   "Name": "AeroFlight · 高级飞控",
   "InternalName": "AeroFlight",
-  "AssemblyVersion": "1.0.0.1",
+  "AssemblyVersion": "1.1.0.0",
   "ApplicableVersion": "any",
   "DalamudApiLevel": 15,
   "RepoUrl": "https://github.com/pascalial98-hue/AeroFlight",
   "Punchline": "用虚拟摇杆驾驶飞行坐骑，大倾角反打时越顶滚转。 / Steer with a virtual stick and roll through sharp reversals.",
-  "Description": "输入 /afly 选择经典或虚拟摇杆。可调侧倾、回正与反打滚转，姿态仅本机可见。\nOpen /afly for classic or virtual stick controls. Tune local banking, recovery and rolls.",
+  "Description": "输入 /afly 选择经典或虚拟摇杆，按坐骑自动切换飞控预设。A+D 原地掉头为实验功能，默认关闭。\nOpen /afly for classic or virtual stick controls and automatic mount presets. Experimental A+D turns are off by default.",
   "Tags": [
     "flight",
     "mount",
@@ -17,13 +17,14 @@
     "摇杆",
     "滚转"
   ],
-  "Changelog": "1.0.0.1 · 修复按 Scroll Lock 隐藏界面后飞控失效的问题。隐藏或恢复界面时，虚拟摇杆和反打滚转可继续使用。\nFixed a loss of flight control when hiding the UI with Scroll Lock. Steering and reversal rolls remain available with the HUD hidden.",
+  "Changelog": "1.1.0.0 · 新增坐骑自动预设和滚转缓动。未单独配置的坐骑沿用默认预设。A+D 原地掉头为实验功能，默认关闭，可在「操纵方式」中开启。\nAdded automatic mount presets and roll easing. Mounts without a preset use Default. Experimental A+D turns are off by default. Enable them in Controls.",
   "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/icon.png",
   "ImageUrls": [
     "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/stick.png",
     "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/bank.png",
     "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/roll.png",
-    "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/controls.png"
+    "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/controls.png",
+    "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/presets.png"
   ],
   "LoadRequiredState": 0,
   "LoadSync": false,

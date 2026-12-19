@@ -29,7 +29,7 @@ public sealed unsafe partial class Plugin
             return;
         }
         float? stickX = Config.VirtualStick && input is { Active: true, Looking: false } ? input.Offset.X : null;
-        var auto = Config.AutoRoll && Ui.AllowsRoll(Config.VirtualStick) &&
+        var auto = Config.AutoRoll && !Turning && Ui.AllowsRoll(Config.VirtualStick) &&
             (Config.VirtualStick ? stickX.HasValue : StickInput.Foreground());
         var wasRolling = roll.Active;
         var deadZone = Config.Tuning.DeadZone;
@@ -39,7 +39,7 @@ public sealed unsafe partial class Plugin
         var steering = bankSteering.Update(Config.VirtualStick, stickX, deadZone, sample.Request, dt) && !classicBank.Returning;
         var filtered = recovery.Advance(sample, dt, Config.BankReturnSeconds, wasRolling, steering);
         var pose = roll.Advance(filtered, dt, auto, Config.RollSeconds, auto ? stickX : null,
-            Config.RollInertia, deadZone).WithRecovery(native, filtered.Angle);
+            Config.RollInertia, deadZone, Config.RollEasePercent).WithRecovery(native, filtered.Angle);
         if (wasRolling && !roll.Active)
         {
             rollStatus = rollRenderer?.DidRender == true
@@ -109,16 +109,28 @@ internal struct RollAxis
         }
     }
 
-    internal void Drive(float target, float rateLimit, float inertia, float dt)
+    internal void Drive(float target, float rateLimit, float inertia, float dt,
+        float entry = 0, float easePercent = 0)
     {
         // Exact velocity response to a constant rate request. Substeps keep the
         // braking envelope consistent at low FPS. Rate is signed and reversible.
         var steps = Math.Max(1, (int)MathF.Ceiling(dt * 240));
         var h = dt / steps;
         var blend = 1 - MathF.Exp(-h / inertia);
+        float span = target - entry;
+        float depth = easePercent > 0 && MathF.Abs(span) > .001f ? .75f * Math.Min(easePercent, 100) / 100 : 0;
         for (int i = 0; i < steps; ++i)
         {
-            var requested = Math.Clamp((target - Angle) / (4 * inertia), -rateLimit, rateLimit);
+            float limit = rateLimit;
+            if (depth > 0)
+            {
+                // Shape rate over the pilot's actual arc, never elapsed time.
+                // Lead by the existing velocity lag so the peak is near mid-roll.
+                float progress = Math.Clamp((Angle + Rate * inertia - entry) / span, 0, 1);
+                float edge = MathF.Cos(MathF.PI * progress);
+                limit *= 1 - depth * edge * edge;
+            }
+            var requested = Math.Clamp((target - Angle) / (4 * inertia), -limit, limit);
             Angle += h * requested + (Rate - requested) * inertia * blend;
             Rate += (requested - Rate) * blend;
         }
@@ -135,7 +147,10 @@ internal struct RollRoute
 
     internal (int Side, int Lever) Read(BankSample sample, float x, float dt, bool virtualStick)
     {
-        var threshold = Math.Clamp(sample.Limit * .8f, 40 * MathF.PI / 180, 60 * MathF.PI / 180);
+        // Use the same degrees-to-radians conversion as the bank limit. At
+        // exactly 40 degrees multiplying by PI first can differ by one ULP.
+        const float deg = MathF.PI / 180;
+        var threshold = Math.Clamp(sample.Limit * .8f, 40 * deg, 60 * deg);
         var along = x * lever;
         var travel = previous - along;
         if (!Crossing && dwell >= .07f && previous >= .6f && travel >= 3.8f * dt)
@@ -176,14 +191,14 @@ internal struct RollMotion
     private RollAxis axis;
     private RollRoute route;
     private int side, initialLever;
-    private float previousNative, trim, upright;
+    private float previousNative, trim, upright, entryAngle;
     private bool usingStick;
     internal RollPose Pose { get; private set; }
     internal bool Active => side != 0;
     internal float AngularRate => axis.Rate;
 
     internal RollPose Advance(BankSample sample, float dt, bool allowAuto, float seconds,
-        float? stickX = null, float inertia = .045f, float deadZone = .06f)
+        float? stickX = null, float inertia = .045f, float deadZone = .06f, float easePercent = 0)
     {
         if (sample.Controller == 0 || !(dt >= 0 && dt <= .2f) ||
             !float.IsFinite(sample.Angle) || !float.IsFinite(sample.Request) ||
@@ -214,6 +229,7 @@ internal struct RollMotion
                 if (usingStick != stick) route = default;
                 usingStick = stick;
                 (side, initialLever) = route.Read(sample, x, dt, stick);
+                if (Active) entryAngle = axis.Angle;
             }
             else route = default;
         }
@@ -254,7 +270,9 @@ internal struct RollMotion
             speed = maxRate * MathF.Abs(demand);
         }
 
-        axis.Drive(target, speed, inertia, dt);
+        // Only shape the original roll. The pilot retains full authority
+        // when braking, releasing or pulling back through the roll.
+        axis.Drive(target, speed, inertia, dt, entryAngle, demand > 0 ? easePercent : 0);
         // Once the mount is visibly upright, a new steering correction must
         // not be able to select the other end of the previous revolution.
         // In particular, the drive can stop at level while the native bank
@@ -332,6 +350,16 @@ internal sealed unsafe class RollRenderer : IDisposable
     private readonly Hook<EvaluateBank> hook;
     private sealed record Frame(nint Owner, RollPose Pose, long Deadline);
     private Frame? frame;
+    private sealed record FlipFrame(TurnRig Rig, TurnMotion Pose, long Deadline);
+    private FlipFrame? flip;
+    private int flipHits;
+    internal int FlipHits => Volatile.Read(ref flipHits);
+    internal void PublishFlip(TurnRig target, TurnMotion pose, long now, bool starting)
+    {
+        if (starting) Interlocked.Exchange(ref flipHits, 0);
+        Volatile.Write(ref flip, new(target, pose, now + TurnBrake.Lease));
+    }
+    internal void StopFlip() => Volatile.Write(ref flip, null);
     private int hits;
 
     internal RollRenderer(IGameInteropProvider interop, ISigScanner scanner, nint table)
@@ -364,6 +392,19 @@ internal sealed unsafe class RollRenderer : IDisposable
     private void Evaluate(nint controller, nint result, nint context, nint rig)
     {
         hook.Original(controller, result, context, rig);
+        var turn = Volatile.Read(ref flip);
+        if (turn != null && turn.Rig.Controller == controller && result != 0 && Environment.TickCount64 <= turn.Deadline)
+        {
+            try
+            {
+                if (turn.Pose.Apply(turn.Rig, rig, (float*)result + 1))
+                {
+                    Interlocked.Increment(ref flipHits);
+                    return;
+                }
+            }
+            catch (Exception) { Volatile.Write(ref flip, null); }
+        }
         var f = Volatile.Read(ref frame);
         if (f == null || f.Owner != controller || result == 0 || Environment.TickCount64 > f.Deadline) return;
         if (Apply(controller, f.Owner, result, f.Pose) && !f.Pose.Preview) Interlocked.Increment(ref hits);
@@ -371,6 +412,7 @@ internal sealed unsafe class RollRenderer : IDisposable
 
     public void Dispose()
     {
+        StopFlip();
         Stop();
         hook.Dispose();
     }

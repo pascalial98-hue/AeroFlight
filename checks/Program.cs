@@ -37,6 +37,9 @@ if (args is ["--bank-trace", var traceFile])
     return;
 }
 
+RollWeightChecks.Run(Check);
+ProfileChecks.Run(Check);
+TurnChecks.Run(Check);
 var defaults = new Settings();
 Check(!defaults.VirtualStick && !defaults.EnhanceBank, "Default inert");
 Check(defaults.Tuning == Tuning.Default, "UI defaults match math");

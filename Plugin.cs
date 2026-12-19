@@ -5,6 +5,7 @@ using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
+using MountRow = Lumina.Excel.Sheets.Mount;
 using SceneManager = FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CameraManager;
 
 namespace AeroFlight;
@@ -34,11 +35,14 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private nint lastMount;
     private const string CommandName = "/afly";
     internal static readonly string DisplayVersion = typeof(Plugin).Assembly.GetName().Version?.ToString() ?? "dev";
-    internal Settings Config { get; private set; }
+    private readonly FlightProfiles profiles;
+    private readonly IDataManager data;
+    private MountCatalog? catalog;
+    internal FlightSettings Config => profiles.Active;
 
     public Plugin(IDalamudPluginInterface pi, IFramework framework, ICommandManager commands,
         IGameInteropProvider interop, IObjectTable objects, IClientState client, ICondition conditions,
-        IPluginLog log, IGameGui gui, ISigScanner scanner, ITextureProvider textures)
+        IPluginLog log, IGameGui gui, ISigScanner scanner, ITextureProvider textures, IDataManager data)
     {
         this.pi = pi;
         this.framework = framework;
@@ -50,8 +54,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.conditions = conditions;
         this.log = log;
         this.gui = gui;
-        Config = pi.GetPluginConfig() as Settings ?? new();
-        Config.Validate();
+        this.data = data;
+        profiles = new(pi.GetPluginConfig() as Settings ?? new());
         try { mark = textures.GetFromManifestResource(typeof(Plugin).Assembly, "AeroFlight.mark.png"); }
         catch (Exception ex) { log.Warning(ex, "AeroFlight icon unavailable"); }
         if (!commands.AddHandler(CommandName, new CommandInfo(Command)
@@ -61,11 +65,25 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenConfigUi += Open;
         pi.UiBuilder.OpenMainUi += Open;
         framework.Update += Tick;
+        LinkTurn();
         log.Information("AeroFlight {Version} ready. Use /afly to configure.", DisplayVersion);
     }
 
     private void Open()
     {
+        profiles.Follow();
+        if (catalog == null)
+        {
+            try
+            {
+                var mounts = new MountCatalog();
+                foreach (var row in data.GetExcelSheet<MountRow>())
+                    if (row.RowId is > 0 and <= ushort.MaxValue)
+                        mounts.Add((ushort)row.RowId, row.Singular.ExtractText());
+                catalog = mounts;
+            }
+            catch (Exception ex) { log.Warning(ex, "Mount names unavailable. Use mount IDs instead."); }
+        }
         opened = true;
         input?.Release();
     }
@@ -76,13 +94,14 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         {
             case "stick": SelectMode(true); break;
             case "classic": SelectMode(false); break;
-            case "off": Config.EnhanceBank = false; SelectMode(false); break;
+            case "off": Config.EnhanceBank = Config.ExperimentalQuickTurn = false; SelectMode(false); break;
             default: Open(); break;
         }
     }
 
     private void SelectMode(bool stick)
     {
+        StopTurn();
         Config.VirtualStick = stick;
         if (stick && !failed) input?.Resume();
         input?.Release();
@@ -93,10 +112,18 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private void Save()
     {
         Config.Validate();
-        pi.SavePluginConfig(Config);
+        if (!profiles.EditingLive) profiles.Editor.Validate();
+        pi.SavePluginConfig(profiles.Store);
     }
 
     private Character* Player() => objects.LocalPlayer is { } p ? (Character*)p.Address : null;
+    private ushort CurrentMount()
+    {
+        if (!client.IsLoggedIn || conditions[ConditionFlag.BetweenAreas] || conditions[ConditionFlag.BetweenAreas51] ||
+            !conditions[ConditionFlag.Mounted]) return 0;
+        var player = Player();
+        return player == null ? (ushort)0 : player->Mount.MountId;
+    }
     private bool Excluded() => disposed || failed || !client.IsLoggedIn || client.IsGPosing ||
         conditions[ConditionFlag.BetweenAreas] || conditions[ConditionFlag.BetweenAreas51] ||
         conditions[ConditionFlag.WatchingCutscene] || conditions[ConditionFlag.WatchingCutscene78] ||
@@ -129,12 +156,15 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             // Draw may stop entirely during Scroll Lock. Discard stale ImGui focus
             // so it cannot block the first input frame when the HUD comes back.
             if (gui.GameUiHidden) editing = mouseOnUi = false;
+            // Track before the all-features-off fast path. A mount can have
+            // its own controls even when the default profile is inactive.
+            if (!disposed && !failed) profiles.Track(CurrentMount());
             if (disposed || failed || !Config.VirtualStick)
             {
                 input?.Dispose();
                 input = null;
             }
-            if (failed || disposed || (!Config.VirtualStick && !Config.EnhanceBank && !opened))
+            if (failed || disposed || (!Config.VirtualStick && !Config.EnhanceBank && !Config.ExperimentalQuickTurn && !opened))
             {
                 EndFlight();
                 return;
@@ -150,11 +180,14 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             var mount = (nint)player->Mount.MountObject;
             if (mount != lastMount)
             {
+                StopTurn();
+                ResetChord();
                 StopRoll();
                 lastMount = mount;
                 input?.Release();
             }
             input?.Watchdog();
+            UpdateTurn(player, state.CanSteer);
             bank.Update(player, Config.EnhanceBank, Config, Environment.TickCount64,
                 state.CanSteer ? input?.BankDemand ?? 0 : 0, (float)framework.UpdateDelta.TotalSeconds);
             UpdateRoll(state.CanSteer, (float)framework.UpdateDelta.TotalSeconds, player);
@@ -172,6 +205,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     private void EndFlight()
     {
+        StopTurn();
         StopRoll();
         input?.Release();
         if (lastMount == 0) return;
@@ -197,6 +231,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         framework.Update -= Tick;
         commands.RemoveHandler(CommandName);
         EndFlight();
+        DisposeTurn();
         rollRenderer?.Dispose();
         rollRenderer = null;
         input?.Dispose();

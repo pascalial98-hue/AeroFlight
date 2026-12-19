@@ -44,7 +44,7 @@ internal sealed partial class FlightPanel
             { cfg.VirtualStick = false; changed = true; }
             ImGui.SameLine();
             if (Button("stick", PageName(Section.Stick), cfg.VirtualStick ? ButtonKind.Primary : ButtonKind.Secondary, half))
-            { cfg.VirtualStick = true; resume = true; changed = true; }
+            { cfg.VirtualStick = true; resume = profiles.EditingLive; changed = true; }
             Note(cfg.VirtualStick ? T("按住右键移动鼠标，偏离中心越远，转向越快。松开回中。", "Hold right mouse and move away from center to turn faster. Release to center.")
                 : T("保留游戏原有的鼠标、键盘和手柄操作。", "Keep the game's mouse, keyboard and controller inputs."));
             if (cfg.VirtualStick) Jump("tune", T("调校摇杆", "Tune stick"), Section.Stick);
@@ -61,6 +61,24 @@ internal sealed partial class FlightPanel
             }
             Note(T("需在游戏设置里启用坐骑倾斜。姿态调整仅在本机可见。", "Enable mount tilting in game. Motion changes are local to you."));
         }, help: T("经典与虚拟摇杆共用。只调整飞行动作，不改变坐骑速度。", "Both modes share these settings. Bank and roll affect only the local animation."));
+        Card("pivot", T("原地掉头 · A+D（实验）", "A+D turn (experimental)"), () =>
+        {
+            if (!cfg.ExperimentalQuickTurn) return;
+            Note(T("掉头会短暂停止前进。不同坐骑的空翻姿态可能有差异，请先在空旷处尝试。",
+                "Forward movement pauses briefly. Flip poses vary by mount. Try it in open air first."));
+            Toggle("flip", T("空翻掉头", "Half-loop and roll"), ref cfg.TurnFlip,
+                T("坐骑抬头翻过顶点，半滚改平后回落。仅本机可见，需在游戏中启用坐骑倾斜。",
+                  "Pull up, roll upright and descend. Local visuals only. Enable mount tilting in game."));
+            Toggle("turn-camera", T("掉头运镜", "Turnaround camera"), ref cfg.TurnCameraEnabled,
+                T("关闭后保留动作，不自动绕行、倾斜或拉远。下次掉头生效。",
+                  "Switch off to keep the motion without the orbit, camera tilt or pullback. Applies on the next turn."));
+            Slide("duration", T("掉头时长", "Duration"), ref cfg.TurnSeconds, .85f, 2, Defaults.TurnSeconds, "%.2f s");
+            Note(cfg.TurnCameraEnabled
+                ? T("飞行时同时按 A 和 D。保持前进即可在掉头后继续飞，按 Esc 可中断。","Press A and D together in flight. Keep moving forward to resume after the turn. Esc cancels.")
+                : T("悬停时拉远镜头，按住左键转到侧面，再按 A + D 观察动作。", "Hover and zoom out. Hold the left mouse button for a side view, then press A + D."));
+        }, help: T("默认关闭。开启后，飞行时快速同时按下 A 和 D 可原地掉头，按 Esc 中断。",
+            "Off by default. Press A and D together in flight to turn around. Press Esc to cancel."),
+            enabled: cfg.ExperimentalQuickTurn, flip: () => cfg.ExperimentalQuickTurn = !cfg.ExperimentalQuickTurn);
         Card("quick", T("快速上手", "Quick start"), () =>
         {
             Note(T("自己驾驶飞行坐骑，在第三人称或越肩视角下使用。", "Pilot your own flying mount in third-person or shoulder view."));
@@ -100,7 +118,7 @@ internal sealed partial class FlightPanel
             if (!cfg.VirtualStick) Note(T("开启后切换为虚拟摇杆。关闭时使用经典操纵。", "Turn this on to steer with the virtual stick. Turn it off for Classic."));
             Preview();
         }, help: T("按住右键操纵，左键自由观察。按 Esc 暂停后可从顶栏恢复。", "Hold right mouse to steer. Left mouse looks around. Press Esc to pause and use the header to resume."),
-            enabled: cfg.VirtualStick, flip: () => { cfg.VirtualStick = !cfg.VirtualStick; resume = cfg.VirtualStick; });
+            enabled: cfg.VirtualStick, flip: () => { cfg.VirtualStick = !cfg.VirtualStick; resume = cfg.VirtualStick && profiles.EditingLive; });
         Card("response", T("摇杆手感", "Stick response"), () =>
         {
             Slide("radius", T("控制半径", "Radius"), ref cfg.Radius, 6, 24, Defaults.Radius, "%.0f%%", T("按屏幕短边计算，仅调节时显示半径环。", "A percentage of the shorter screen edge. The ring appears only while editing this value."));
@@ -127,7 +145,7 @@ internal sealed partial class FlightPanel
         Card("air", T("侧倾与滚转", "Banking and roll"), () =>
         {
             if (!cfg.EnhanceBank) Note(T("开启本机姿态调整，经典和虚拟摇杆共用。", "Enable local mount motion for both flight modes."));
-            else Note(Local(bank ?? "等待可用的坐骑侧倾动作"));
+            else if (profiles.EditingLive) Note(Local(bank ?? "等待可用的坐骑侧倾动作"));
         }, enabled: cfg.EnhanceBank, flip: () => cfg.EnhanceBank = !cfg.EnhanceBank);
         Card("tuning", T("侧倾手感", "Bank response"), () =>
         {
@@ -177,11 +195,17 @@ internal sealed partial class FlightPanel
             var speed = 360 / cfg.RollSeconds;
             if (Slide("speed", T("满杆滚速", "Max roll rate"), ref speed, 200, 600, 360 / Defaults.RollSeconds, "%.0f °/s"))
                 cfg.RollSeconds = 360 / speed;
+            Slide("easing", T("滚转缓动", "Roll easing"), ref cfg.RollEasePercent, 0, 100,
+                Defaults.RollEasePercent, "%.0f%%", T("持续推杆时慢起、加速、慢收。数值越高，首尾越慢。0% 恢复原有节奏。",
+                "Start gently, build speed through the middle and ease out. Higher values slow both ends. Set to 0% for the original feel."));
             var ms = cfg.RollInertia * 1000;
-            if (Slide("inertia", T("滚转惯性", "Inertia"), ref ms, 20, 90, Defaults.RollInertia * 1000, "%.0f ms"))
+            if (Slide("inertia", T("滚转惯性", "Inertia"), ref ms, 20, 90, Defaults.RollInertia * 1000, "%.0f ms",
+                T("决定滚速对推杆、收杆和反打的响应快慢。", "Controls how quickly roll speed responds to steering, release and reversal.")))
                 cfg.RollInertia = ms * .001f;
-        }, () => (cfg.RollSeconds, cfg.RollInertia) = (Defaults.RollSeconds, Defaults.RollInertia),
-            T("惯性越小，滚转和刹车越跟手。", "Lower inertia responds faster to steering and braking."));
+        }, () => (cfg.RollSeconds, cfg.RollInertia, cfg.RollEasePercent) =
+            (Defaults.RollSeconds, Defaults.RollInertia, Defaults.RollEasePercent),
+            T("缓动控制整段节奏，惯性控制对操作的响应。悬停预览满杆滚转。",
+                "Easing shapes the arc. Inertia controls response to input. Hover over the wings to preview a full reversal."));
         Card("timing", T("操作提示", "Technique"), () =>
         {
             Note(cfg.VirtualStick
@@ -193,7 +217,7 @@ internal sealed partial class FlightPanel
 
     private string Local(string text)
     {
-        if (!cfg.English) return text;
+        if (!global.English) return text;
         foreach (var (zh, en) in Messages)
             if (text.Contains(zh)) text = text.Replace(zh, en);
         return text;

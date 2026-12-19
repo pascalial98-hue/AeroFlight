@@ -6,7 +6,7 @@ namespace AeroFlight;
 internal sealed partial class FlightPanel
 {
     internal static void Indicator(ImDrawListPtr d, Vector2 center, float radius,
-        Vector2 offset, Settings cfg, float scale, float clock)
+        Vector2 offset, FlightSettings cfg, float scale, float clock)
     {
         float length = Math.Min(1, offset.Length());
         float reach = length * radius;

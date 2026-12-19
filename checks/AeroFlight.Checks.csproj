@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../AeroFlight.csproj" />
-    <Reference Include="Dalamud;Dalamud.Bindings.ImGui;FFXIVClientStructs;InteropGenerator.Runtime;Lumina;Lumina.Excel;HexaGen.Runtime">
+    <Reference Include="Dalamud;Dalamud.Bindings.ImGui;FFXIVClientStructs;InteropGenerator.Runtime;Lumina;Lumina.Excel;HexaGen.Runtime;Newtonsoft.Json">
       <HintPath>$(DalamudLibPath)\%(Identity).dll</HintPath>
     </Reference>
   </ItemGroup>

@@ -2,9 +2,9 @@
 
 # AeroFlight · 高级飞控
 
-在飞行坐骑上，用鼠标控制转弯的快慢。想在急转时从另一侧翻过去？先压住一个大弯，再快速反打，滚转快慢仍然由你控制。
+用鼠标或手柄驾驶飞行坐骑。想在急转时从另一侧翻过去？先压住一个大弯，再快速反打，滚转快慢仍然由你控制。
 
-Steer a flying mount with a virtual mouse stick, or keep the game's controls. Hold a steep turn and reverse sharply to roll over the top. You can slow down or reverse the roll at any point.
+Steer a flying mount with a mouse or gamepad. Hold a steep turn and reverse sharply to roll over the top. You can slow down or reverse the roll at any point.
 
 <p align="center"><img src="assets/guide.gif" width="460" alt="叠羽引导线 · Virtual stick guide"></p>
 
@@ -30,10 +30,13 @@ Use `/afly` to open settings. A fresh install starts in Classic mode with motion
 | 操作 / Input | 用途 / Effect |
 | --- | --- |
 | `/afly stick` | 启用或恢复虚拟摇杆。 / Enable or resume the virtual stick. |
+| 左摇杆 / Left stick | 沿用游戏原有移动方式。 / Move as usual. |
+| 右摇杆 / Right stick | 左右转向，上下控制俯仰。推得越远转得越快，回中停转。 / Push sideways to turn or up and down to pitch. Push farther to turn faster. Center to stop turning. |
+| 按住 LB / L1 | 推右摇杆自由观察。松开肩键，让右摇杆回中再继续操纵。 / Hold and use the right stick to look around. Release the bumper and center the stick to resume steering. |
 | `W` 或自动前进 / Autorun | 使用原有前进方式。 / Use your usual movement controls. |
 | 按住右键 / Hold RMB | 在面板外按下。偏离中心越远，转向越快。松开回中，鼠标回到原位。 / Start outside the panel. Move farther from center to turn faster. Release to center the stick and restore the cursor. |
 | 左键 / LMB | 自由观察。 / Look around freely. |
-| `Scroll Lock` | 隐藏或恢复界面。隐藏期间仍可按住右键操纵和反打滚转。 / Toggle the HUD. You can keep steering or start a new turn and roll while the UI is hidden. |
+| `Scroll Lock` | 隐藏或恢复界面。隐藏期间仍可操纵和反打滚转。 / Toggle the HUD. You can keep steering and rolling while the UI is hidden. |
 | `Alt` · `Esc` | 临时释放鼠标 · 操纵中暂停摇杆，点顶栏恢复。 / Release the cursor temporarily · Pause an active stick, then resume from the header. |
 | `/afly classic` | 恢复原生操纵，保留已开启的侧倾。 / Switch to native controls and keep your motion settings. |
 | `/afly off` | 当前预设切回经典，关闭姿态调整和实验性掉头。 / Switch the active preset to Classic and disable motion overrides and experimental turns. |
@@ -42,7 +45,18 @@ Use `/afly` to open settings. A fresh install starts in Classic mode with motion
 
 Pilot your own mount in third-person or shoulder view. The feathered arrows show stick direction and travel. The outer ring appears only while adjusting **Radius**. Drag in the preview to try the response curve. Turn off **Center dot** if your camera already has a reticle.
 
-<p align="center"><img src="assets/stick.png" width="48%" alt="虚拟摇杆"><img src="assets/stick-en.png" width="48%" alt="Virtual stick"></p>
+## 手柄 / Gamepad
+
+在 `/afly → 虚拟摇杆` 中开启虚拟摇杆。「手柄右摇杆」默认开启，无需按鼠标键。起飞后先让右摇杆回中，再推杆转向。经典模式保留游戏原有操作。<br>
+Enable **Virtual stick** in `/afly`. **Gamepad right stick** is on by default. Center the right stick after takeoff, then steer without holding a mouse button. Classic mode keeps the game's original controls.
+
+**飞控期间，所选肩键的原功能会被自由观察取代。** 默认使用 LB/L1，可按坐骑改为 RB/R1。选择「关闭」可保留两个肩键的原功能，同时继续用右摇杆操纵。<br>
+**In flight, free look replaces the selected bumper's normal action.** The default is LB/L1. Choose RB/R1 for a particular mount or select **Off** to keep both bumper actions while steering with the right stick.
+
+推右摇杆即可在设置页预览偏移量和转向输出。鼠标与手柄共用中心死区、响应曲线、转向缓入、水平与上下转速、上下反转和滚转设置。鼠标灵敏度与控制半径不影响手柄转速。<br>
+Move the right stick to preview deflection and steering output. Mouse and gamepad share the dead zone, response curve, ease-in, turn rates, vertical inversion and roll settings. Mouse sensitivity and radius do not affect gamepad turn speed.
+
+<p align="center"><img src="assets/stick.png" width="48%" alt="手柄右摇杆"><img src="assets/stick-en.png" width="48%" alt="Gamepad right stick"></p>
 
 ## 坐骑预设 / Mount presets
 
@@ -84,8 +98,8 @@ The flip and camera movement have separate toggles. The forward surge and flip a
   Banking and rolls affect the local mount animation. Other players may see a different pose. The game handles movement, altitude, speed, collision and flight limits.
 - 本版侧倾与滚转适配国服 `2026.11.25.0000.0000`。客户端版本或坐骑动作不匹配时保留原生姿态。其他模组改动同一组侧倾参数时，插件可能暂停调整。<br>
   Banking and rolls target CN client `2026.11.25.0000.0000`. Unrecognized clients and unsupported mounts keep native motion. Conflicting changes from other mods may suspend adjustments.
-- 安装前请检查卫月版本。落地、第一人称、乘客、切区、失焦或输入文字时会释放摇杆，恢复后重新按下右键。<br>
-  Check your Dalamud version before installing. The stick releases on landing, first-person view, riding as a passenger, zoning, losing focus or typing. Press right mouse again to resume.
+- 落地、第一人称、乘客、切区、失焦或输入文字时会释放摇杆。使用手柄导航菜单或按住 LT/L2、RT/R2 时，游戏优先处理手柄输入。恢复后让右摇杆回中并松开自由观察键，或重新按下鼠标右键。<br>
+  The stick releases on landing, entering first-person view, riding as a passenger, zoning, losing focus or typing. Menu navigation and LT/L2 or RT/R2 take priority over gamepad steering. To resume, center the right stick and release the free look button, or press the right mouse button again.
 
 ## 构建 / Building
 

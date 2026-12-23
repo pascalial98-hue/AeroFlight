@@ -45,7 +45,9 @@ internal sealed partial class FlightPanel
             ImGui.SameLine();
             if (Button("stick", PageName(Section.Stick), cfg.VirtualStick ? ButtonKind.Primary : ButtonKind.Secondary, half))
             { cfg.VirtualStick = true; resume = profiles.EditingLive; changed = true; }
-            Note(cfg.VirtualStick ? T("按住右键移动鼠标，偏离中心越远，转向越快。松开回中。", "Hold right mouse and move away from center to turn faster. Release to center.")
+            Note(cfg.VirtualStick ? cfg.GamepadStick
+                ? T("推右摇杆或按住右键移动鼠标。偏离中心越远，转向越快。", "Steer with the right stick or hold the right mouse button and drag. Push farther to turn faster.")
+                : T("按住右键移动鼠标，偏离中心越远，转向越快。松开回中。", "Hold right mouse and move away from center to turn faster. Release to center.")
                 : T("保留游戏原有的鼠标、键盘和手柄操作。", "Keep the game's mouse, keyboard and controller inputs."));
             if (cfg.VirtualStick) Jump("tune", T("调校摇杆", "Tune stick"), Section.Stick);
         });
@@ -85,6 +87,13 @@ internal sealed partial class FlightPanel
             Hotkey("W", T("使用游戏原有前进键，也可自动前进", "Move forward with your usual key or autorun"));
             if (cfg.VirtualStick)
             {
+                if (cfg.GamepadStick)
+                {
+                    Hotkey(T("右摇杆", "RS"), T("转向和俯仰，左摇杆照常移动", "Steer and pitch. Move with the left stick as usual."));
+                    if (cfg.GamepadLook != LookShoulder.None)
+                        Hotkey(cfg.GamepadLook == LookShoulder.Left ? "LB / L1" : "RB / R1",
+                            T("按住并推右摇杆自由观察", "Hold and use the right stick to look around"));
+                }
                 Hotkey(T("右键", "RMB"), T("在面板外按住操纵，松开调参", "Hold outside this window to steer"));
                 Hotkey(T("左键", "LMB"), T("自由观察", "Free look"));
                 Hotkey("Alt / Esc", T("临时释放鼠标 / 暂停摇杆", "Free cursor / pause stick"));
@@ -117,12 +126,36 @@ internal sealed partial class FlightPanel
         {
             if (!cfg.VirtualStick) Note(T("开启后切换为虚拟摇杆。关闭时使用经典操纵。", "Turn this on to steer with the virtual stick. Turn it off for Classic."));
             Preview();
-        }, help: T("按住右键操纵，左键自由观察。按 Esc 暂停后可从顶栏恢复。", "Hold right mouse to steer. Left mouse looks around. Press Esc to pause and use the header to resume."),
+        }, help: T("鼠标与手柄共用转向设置。按 Esc 暂停后可从顶栏恢复。", "Mouse and gamepad share steering settings. Press Esc to pause and use the header to resume."),
             enabled: cfg.VirtualStick, flip: () => { cfg.VirtualStick = !cfg.VirtualStick; resume = cfg.VirtualStick && profiles.EditingLive; });
+        Card("gamepad", T("手柄右摇杆", "Gamepad right stick"), () =>
+        {
+            if (!cfg.GamepadStick) return;
+            if (!cfg.VirtualStick) Note(T("开启上方的虚拟摇杆后生效。", "Enable Virtual stick above to use this."));
+            Label(T("按住自由观察", "Hold for free look"));
+            float width = (ImGui.GetContentRegionAvail().X - 2 * ImGui.GetStyle().ItemSpacing.X) / 3;
+            void Choice(LookShoulder key, string id, string title)
+            {
+                if (!Button(id, title, cfg.GamepadLook == key ? ButtonKind.Primary : ButtonKind.Secondary, width)) return;
+                cfg.GamepadLook = key;
+                changed = true;
+            }
+            Choice(LookShoulder.Left, "left", "LB / L1");
+            ImGui.SameLine();
+            Choice(LookShoulder.Right, "right", "RB / R1");
+            ImGui.SameLine();
+            Choice(LookShoulder.None, "off", T("关闭", "Off"));
+            Note(cfg.GamepadLook == LookShoulder.None
+                ? T("两个肩键保留原功能。右摇杆回中时停止转向。", "Both bumpers keep their normal actions. Center the right stick to stop steering.")
+                : T("飞控期间所选肩键改为自由观察。松开肩键并让右摇杆回中后恢复转向。",
+                    "In flight, the selected bumper switches to free look. Release it and center the right stick to resume steering."));
+        }, help: T("左摇杆照常移动。右摇杆直接控制转向和俯仰，不受控制半径和鼠标灵敏度影响。",
+            "Move with the left stick as usual. The right stick controls turns and pitch independently of mouse sensitivity and radius."),
+            enabled: cfg.GamepadStick, flip: () => cfg.GamepadStick = !cfg.GamepadStick);
         Card("response", T("摇杆手感", "Stick response"), () =>
         {
             Slide("radius", T("控制半径", "Radius"), ref cfg.Radius, 6, 24, Defaults.Radius, "%.0f%%", T("按屏幕短边计算，仅调节时显示半径环。", "A percentage of the shorter screen edge. The ring appears only while editing this value."));
-            Slide("gain", T("鼠标灵敏度", "Sensitivity"), ref cfg.Gain, .3f, 3, Defaults.Gain, "%.2f x");
+            Slide("gain", T("鼠标灵敏度", "Mouse sensitivity"), ref cfg.Gain, .3f, 3, Defaults.Gain, "%.2f x");
             Slide("dead", T("中心死区", "Dead zone"), ref cfg.DeadZone, 2, 25, Defaults.DeadZone, "%.0f%%");
             Slide("curve", T("响应曲线", "Response curve"), ref cfg.Exponent, 1, 3, Defaults.Exponent, "%.2f", T("数值越大，小幅推杆越细腻。", "Higher values soften small inputs."));
             Slide("ease", T("转向缓入", "Ease in"), ref cfg.Ease, 0, .4f, Defaults.Ease, "%.2f s");
@@ -208,9 +241,13 @@ internal sealed partial class FlightPanel
                 "Easing shapes the arc. Inertia controls response to input. Hover over the wings to preview a full reversal."));
         Card("timing", T("操作提示", "Technique"), () =>
         {
-            Note(cfg.VirtualStick
-                ? T("按住右键快速反打。松开后坐骑会向较近的一侧回正。", "Hold right mouse through the reversal. Release to settle toward upright.")
-                : T("经典模式请先关掉设置窗口，再快速反向转弯。", "Close settings before reversing a turn in Classic mode."));
+            if (!cfg.VirtualStick)
+                Note(T("经典模式请先关掉设置窗口，再快速反向转弯。", "Close settings before reversing a turn in Classic mode."));
+            else if (cfg.GamepadStick)
+                Note(T("快速反推右摇杆，或按住鼠标右键快速反向拖动。松开后坐骑会向较近的一侧回正。",
+                    "Reverse the right stick sharply or hold the right mouse button and drag the other way. Release to settle upright."));
+            else
+                Note(T("按住右键快速反打。松开后坐骑会向较近的一侧回正。", "Hold right mouse through the reversal. Release to settle toward upright."));
             if (status != null) Note(Local(status));
         });
     }
@@ -228,6 +265,7 @@ internal sealed partial class FlightPanel
         ("飞控已暂停，请查看卫月日志并重新加载","AeroFlight paused. Check the Dalamud log and reload."),
         ("已暂停","Paused"), ("等待起飞","Grounded"), ("原生操作","Native"), ("经典飞行","Classic"),
         ("自由观察","Free look"), ("摇杆操纵中","Steering"), ("摇杆就绪","Stick ready"),
+        ("手柄操纵中","Gamepad"), ("等待回中","Center stick"),
         ("正在确认坐骑侧倾参数…","Checking mount response…"),
         ("等待游戏启用坐骑倾斜","Enable mount tilting in game."), ("等待可用的坐骑侧倾动作","Waiting for a supported flying mount."),
         ("此客户端版本未验证，保留原有侧倾","Unknown client build. Native banking is unchanged."),

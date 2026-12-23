@@ -43,6 +43,8 @@ internal sealed partial class FlightPanel
 {
     private RollPreview rollDemo;
     private int lastDemoFrame;
+    internal Vector2 PadPreview { private get; set; }
+    private double padPreviewUntil;
     private void Preview()
     {
         float e = Em;
@@ -52,12 +54,16 @@ internal sealed partial class FlightPanel
         var r = 3.3f * e;
         var draw = ImGui.GetWindowDrawList();
         ImGui.InvisibleButton("##dial", size);
-        var raw = ImGui.IsItemActive() ? (ImGui.GetMousePos() - center) / r : new Vector2(.76f, -.49f);
+        var now = ImGui.GetTime();
+        if (PadPreview.LengthSquared() > .0001f) padPreviewUntil = now + 1;
+        bool showPad = cfg.VirtualStick && cfg.GamepadStick && padPreviewUntil > now && !ImGui.IsItemActive();
+        var raw = ImGui.IsItemActive() ? (ImGui.GetMousePos() - center) / r :
+            showPad ? PadPreview : new Vector2(.76f, -.49f);
         var pos = raw / Math.Max(1, raw.Length());
         draw.AddRectFilled(p, p + size, SidebarGlass, .4f * e);
         Indicator(draw, center, r, pos, cfg, e / 19, (float)(ImGui.GetTime() % 3600));
         var at = p + new Vector2(9, 1.25f) * e;
-        draw.AddText(at, Title, T("拖动试操纵", "Drag to try"));
+        draw.AddText(at, Title, showPad ? T("右摇杆输入", "Right stick") : T("拖动试操纵", "Drag to try"));
         var command = cfg.Tuning.Command(pos);
         Readout(at + new Vector2(0, 2 * e), T("偏移", "Offset"), pos.Length(), Gold);
         Readout(at + new Vector2(0, 4 * e), T("转向", "Turn"), command.Length(), Lens);

@@ -31,10 +31,12 @@ public sealed unsafe partial class Plugin
         mouseOnUi = io.WantCaptureMouse || ImGui.IsAnyItemActive() || ImGui.IsWindowHovered(ImGuiHoveredFlags.AnyWindow);
         if (opened)
         {
+            panel.PadPreview = Gamepad.EnableGamepadNav ? default : PadReading.Normalize(Gamepad.RightStick);
             var label = fault ?? (input?.Suspended == true ? "已暂停" :
                 lastMount == 0 ? "等待起飞" : !State().CanSteer ? "原生操作" :
                 !Config.VirtualStick ? "经典飞行" : input?.Active == true ?
-                    (input.Looking ? "自由观察" : "摇杆操纵中") : "摇杆就绪");
+                    (input.WaitingForCenter ? "等待回中" : input.Looking ? "自由观察" :
+                        input.UsingPad ? "手柄操纵中" : "摇杆操纵中") : "摇杆就绪");
             var result = panel.SettingsWindow(profiles, catalog ?? MountCatalog.Empty, ref opened, label,
                 bank.Status, input?.Suspended == true, rollStatus, mark?.GetWrapOrDefault()?.Handle ?? default, true);
             if (result.Changed) Save();

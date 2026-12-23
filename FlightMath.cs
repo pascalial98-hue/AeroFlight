@@ -47,6 +47,19 @@ internal struct FlightStick
         }
         observeDelay = 0;
         var pos = Offset + mouse * (tuning.Sensitivity / radius);
+        return AdvanceAbsolute(pos, dt, tuning);
+    }
+
+    // Physical axes already report displacement from the center. Mouse
+    // sensitivity and the on-screen radius only apply to relative motion.
+    internal (int X, int Y) AdvanceAbsolute(Vector2 pos, float dt, Tuning tuning)
+    {
+        if (!float.IsFinite(pos.LengthSquared()) || !(dt >= 0 && dt <= .12f))
+        {
+            Center();
+            return default;
+        }
+        if (dt == 0) return default;
         Offset = pos / MathF.Max(1, pos.Length());
         var goal = tuning.Command(Offset);
         if (goal == Vector2.Zero)

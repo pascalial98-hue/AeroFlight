@@ -30,6 +30,8 @@ internal sealed unsafe class StickInput : IDisposable
     private readonly Hook<Camera.Delegates.GetCameraInputSource> source;
     private readonly Plugin plugin;
     private FlightStick stick;
+    private GamepadFlight pad;
+    private LookShoulder binding;
     private int savedX, savedY, x, y, dx, dy;
     private bool wasVisible, observing, steering, disposed;
     private AtkStage* cursor;
@@ -37,10 +39,13 @@ internal sealed unsafe class StickInput : IDisposable
     private long lastSample;
     private Drag saved, applied;
     private InputManager* changed;
-    internal bool Active => cursor != null;
-    internal bool Looking => observing || stick.IsReturning;
-    internal float BankDemand => Active && steering && !Looking ? MathF.Abs(stick.Demand.X) : 0;
-    internal Vector2 Offset => stick.Offset;
+    internal bool UsingPad => pad.Active;
+    internal bool Active => cursor != null || UsingPad;
+    internal bool Looking => UsingPad ? pad.Looking : observing || stick.IsReturning;
+    internal bool WaitingForCenter => UsingPad && pad.Looking && !pad.Observing;
+    internal float BankDemand => UsingPad ? pad.BankDemand :
+        cursor != null && steering && !Looking ? MathF.Abs(stick.Demand.X) : 0;
+    internal Vector2 Offset => UsingPad ? pad.Offset : stick.Offset;
     internal bool Suspended { get; private set; }
 
     internal StickInput(Plugin plugin, IGameInteropProvider interop)
@@ -69,17 +74,24 @@ internal sealed unsafe class StickInput : IDisposable
         RestoreDrag();
         steering = observing = false;
         stick.Center();
+        pad.CenterForTurn();
+        sampleFrame = null;
         dx = dy = 0;
     }
     internal void Watchdog()
     {
-        if (Active && (!Available() || Environment.TickCount64 - lastSample > 200)) Release();
+        if ((Active || pad.Armed) && (!Available() || Environment.TickCount64 - lastSample > 200)) Release();
     }
 
-    // After filtering the game's button flags, only the physical button is
-    // authoritative for continued capture. Dropping it releases even between ticks.
-    private bool Available() => !disposed && !Suspended && Down(0x02) && !Down(0x12) &&
-        Foreground() && plugin.WantsStick();
+    private bool Available()
+    {
+        if (disposed || Suspended || Down(0x12)) return false;
+        // A captured mouse always needs a physical RMB, even when pad
+        // support is enabled. Hand-off happens after restoring the cursor.
+        if (!Down(0x02) && (cursor != null || !plugin.Config.GamepadStick || Down(0x01) ||
+            plugin.Gamepad.GamepadInputAddress == 0)) return false;
+        return Foreground() && plugin.WantsStick();
+    }
 
     // Require a fresh in-world press. A drag started on a slider, in chat,
     // before takeoff or before switching focus must not become flight input.
@@ -103,7 +115,13 @@ internal sealed unsafe class StickInput : IDisposable
         try
         {
             RestoreDrag();
-            if (!Ready(module, input, padMouse) || !Sample(input)) Release();
+            if (!Ready(module, input, padMouse)) Release();
+            else if (cursor != null || Down(0x02))
+            {
+                if (pad.Armed) Release();
+                if (!Sample(input)) Release();
+            }
+            else if (!SamplePad(input)) Release();
         }
         catch (Exception e) { Fail(e); }
 
@@ -111,18 +129,60 @@ internal sealed unsafe class StickInput : IDisposable
         try
         {
             // Chat, a cutscene or the perspective key can take over in the original call.
-            if (Active)
+            if (Active || pad.Armed)
             {
-                if (!Ready(module, input, padMouse) || cursor != AtkStage.Instance()) Release();
+                if (!Ready(module, input, padMouse) ||
+                    (cursor != null ? cursor != AtkStage.Instance() : PadUiActive())) Release();
                 else
                 {
                     ApplyDrag();
-                    cursor->AtkCursor.SetVisible(false);
+                    if (cursor != null) cursor->AtkCursor.SetVisible(false);
                 }
             }
         }
         catch (Exception e) { Fail(e); }
         return result;
+    }
+
+    private bool PadUiActive()
+    {
+        if (plugin.Gamepad.EnableGamepadNav) return true;
+        var stage = AtkStage.Instance();
+        return stage == null || stage->RaptureAtkUnitManager == null ||
+            stage->RaptureAtkUnitManager->FocusedAddon != null;
+    }
+
+    private bool SamplePad(UIInputData* input)
+    {
+        var cfg = plugin.Config;
+        if (!cfg.GamepadStick || PadUiActive() || InputManager.Instance() == null ||
+            ((input->CursorInputs.MouseButtonHeldFlags | input->CursorInputs.MouseButtonPressedFlags) & Buttons) != 0 ||
+            PadReading.Reserved(input->GamepadInputs) || PadReading.Reserved(input->GamepadInputs2)) return false;
+        var devices = InputDeviceManager.Instance();
+        var device = devices == null ? null : devices->PadDevice;
+        var frame = NativeFramework.Instance();
+        if (device == null || !device->Settings.PadAvailable || frame == null) return false;
+
+        if (binding != cfg.GamepadLook)
+        {
+            Release();
+            binding = cfg.GamepadLook;
+        }
+        lastSample = Environment.TickCount64;
+        if (sampleFrame != frame->FrameCounter)
+        {
+            sampleFrame = frame->FrameCounter;
+            var reading = PadReading.Read(*input, plugin.Gamepad.RightStick, binding);
+            (dx, dy) = pad.Advance(reading, frame->FrameDeltaTime, cfg.Tuning, plugin.HoldingHeading);
+            steering = pad.Dragging;
+            observing = pad.Observing;
+            x = input->CursorInputs.PositionX;
+            y = input->CursorInputs.PositionY;
+        }
+        if (!pad.Armed) return false;
+        PadReading.Consume(ref *input, binding);
+        ApplyDrag();
+        return true;
     }
 
     private bool Sample(UIInputData* input)
@@ -248,7 +308,8 @@ internal sealed unsafe class StickInput : IDisposable
         sampleFrame = null;
         dx = dy = 0;
         stick.Center();
-        if (!Active) return;
+        pad = default;
+        if (cursor == null) return;
         var stage = AtkStage.Instance();
         var previous = cursor;
         cursor = null;

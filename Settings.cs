@@ -16,6 +16,8 @@ public sealed class Settings : FlightSettings, IPluginConfiguration
 public class FlightSettings
 {
     public bool VirtualStick;
+    public bool GamepadStick = true;
+    public LookShoulder GamepadLook = LookShoulder.Left;
     // Local prototypes stored QuickTurn=true by default. Require an explicit
     // opt-in on the public build, while retaining duration and camera tuning.
     public bool ExperimentalQuickTurn;
@@ -47,6 +49,8 @@ public class FlightSettings
     internal void CopyFrom(FlightSettings d)
     {
         VirtualStick = d.VirtualStick;
+        GamepadStick = d.GamepadStick;
+        GamepadLook = d.GamepadLook;
         EnhanceBank = d.EnhanceBank;
         Reverse = d.Reverse;
         ExperimentalQuickTurn = d.ExperimentalQuickTurn;
@@ -70,6 +74,7 @@ public class FlightSettings
         float.IsFinite(v) ? Math.Clamp(v, min, max) : fallback;
     internal void Validate()
     {
+        if (!Enum.IsDefined(GamepadLook)) GamepadLook = LookShoulder.Left;
         Radius = Limit(Radius, 6, 24, 13);
         TurnSeconds = Limit(TurnSeconds, .85f, 2, 1.35f);
         Gain = Limit(Gain, 0.3f, 3, 1);

@@ -105,7 +105,8 @@ internal static class ProfileChecks
         map.Track(502);
         check(map.Active.ExperimentalQuickTurn, "Active mount overrides an inactive default");
         foreach (var f in fields)
-            f.SetValue(defaults, f.FieldType==typeof(bool) ? !(bool)f.GetValue(defaults)! : 123f);
+            f.SetValue(defaults, f.FieldType==typeof(bool) ? !(bool)f.GetValue(defaults)! :
+                f.FieldType==typeof(LookShoulder) ? LookShoulder.Right : 123f);
         map.Create(503);
         foreach(var field in fields)
             check(Equals(field.GetValue(defaults),field.GetValue(map.Editor)), "Copy tuning field "+field.Name);

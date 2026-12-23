@@ -3,22 +3,24 @@
     "Author": "pascalial98-hue",
     "Name": "AeroFlight · 高级飞控",
     "InternalName": "AeroFlight",
-    "AssemblyVersion": "1.1.0.0",
+    "AssemblyVersion": "1.2.0.0",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "RepoUrl": "https://github.com/pascalial98-hue/AeroFlight",
-    "Punchline": "用虚拟摇杆驾驶飞行坐骑，大倾角反打时越顶滚转。 / Steer with a virtual stick and roll through sharp reversals.",
-    "Description": "输入 /afly 选择经典或虚拟摇杆，按坐骑自动切换飞控预设。A+D 原地掉头为实验功能，默认关闭。\nOpen /afly for classic or virtual stick controls and automatic mount presets. Experimental A+D turns are off by default.",
+    "Punchline": "用鼠标或手柄驾驶飞行坐骑，大倾角反打时越顶滚转。 / Steer a flying mount with a mouse or gamepad and roll through sharp reversals.",
+    "Description": "输入 /afly 选择经典或虚拟摇杆，按坐骑自动切换预设。虚拟摇杆支持手柄右摇杆，默认按住 LB/L1 自由观察。实验性 A+D 掉头默认关闭。\nOpen /afly for Classic or Virtual stick and automatic mount presets. Steer with the right stick and hold LB/L1 to look around. Experimental A+D turns are off by default.",
     "Tags": [
       "flight",
       "mount",
       "joystick",
+      "gamepad",
       "飞行",
       "坐骑",
       "摇杆",
+      "手柄",
       "滚转"
     ],
-    "Changelog": "1.1.0.0 · 新增坐骑自动预设和滚转缓动。未单独配置的坐骑沿用默认预设。A+D 原地掉头为实验功能，默认关闭，可在「操纵方式」中开启。\nAdded automatic mount presets and roll easing. Mounts without a preset use Default. Experimental A+D turns are off by default. Enable them in Controls.",
+    "Changelog": "1.2.0.0 · 虚拟摇杆模式默认支持手柄。左摇杆照常移动，右摇杆控制转向和俯仰，回中停转。飞行时 LB/L1 改为自由观察，可在「虚拟摇杆」中改用 RB/R1 或关闭绑定。支持按坐骑保存。\nVirtual stick now supports gamepads by default. Move with the left stick and steer with the right. Center it to stop turning. In flight, free look replaces LB/L1. Choose RB/R1 or Off under Virtual stick. Settings save per mount.",
     "IconUrl": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/icon.png",
     "ImageUrls": [
       "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/assets/stick.png",
@@ -32,13 +34,13 @@
     "CanUnloadAsync": false,
     "LoadPriority": 0,
     "AcceptsFeedback": false,
-    "TestingAssemblyVersion": "1.1.0.0",
+    "TestingAssemblyVersion": "1.2.0.0",
     "TestingDalamudApiLevel": 15,
     "DownloadLinkInstall": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/AeroFlight.zip",
     "DownloadLinkUpdate": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/AeroFlight.zip",
     "DownloadLinkTesting": "https://raw.githubusercontent.com/pascalial98-hue/AeroFlight/main/AeroFlight.zip",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797665902
+    "LastUpdate": 1797995814
   }
 ]

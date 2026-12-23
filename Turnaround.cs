@@ -126,7 +126,7 @@ public sealed unsafe partial class Plugin
         return module != null && AtkModule.MemberFunctionPointers.IsTextInputActive != null &&
             !module->IsTextInputActive() && StickInput.Foreground() && !StickInput.Down(0x1b) &&
             !StickInput.Down(0x12) && !StickInput.Down(0x11) && !StickInput.Down(0x10) &&
-            view.AllowsLook(StickInput.Down(1), input is { Looking: true }, Ui.MouseOnUi);
+            view.AllowsLook(StickInput.Down(1), input is { Looking: true, WaitingForCenter: false }, Ui.MouseOnUi);
     }
 
     // Optional composition weight only. AeroFlight owns the clock, heading

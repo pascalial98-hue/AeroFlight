@@ -22,6 +22,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private readonly ICondition conditions;
     private readonly IPluginLog log;
     private readonly IGameGui gui;
+    internal IGamepadState Gamepad { get; }
     private readonly FlightBank bank = new(BankController.ClientTable());
     private RollRenderer? rollRenderer;
     private RollMotion roll;
@@ -42,7 +43,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 
     public Plugin(IDalamudPluginInterface pi, IFramework framework, ICommandManager commands,
         IGameInteropProvider interop, IObjectTable objects, IClientState client, ICondition conditions,
-        IPluginLog log, IGameGui gui, ISigScanner scanner, ITextureProvider textures, IDataManager data)
+        IPluginLog log, IGameGui gui, ISigScanner scanner, ITextureProvider textures, IDataManager data,
+        IGamepadState gamepad)
     {
         this.pi = pi;
         this.framework = framework;
@@ -54,6 +56,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         this.conditions = conditions;
         this.log = log;
         this.gui = gui;
+        Gamepad = gamepad;
         this.data = data;
         profiles = new(pi.GetPluginConfig() as Settings ?? new());
         try { mark = textures.GetFromManifestResource(typeof(Plugin).Assembly, "AeroFlight.mark.png"); }

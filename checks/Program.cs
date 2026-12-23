@@ -38,6 +38,7 @@ if (args is ["--bank-trace", var traceFile])
 }
 
 RollWeightChecks.Run(Check);
+GamepadChecks.Run(Check);
 ProfileChecks.Run(Check);
 TurnChecks.Run(Check);
 var defaults = new Settings();
